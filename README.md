@@ -8,6 +8,11 @@ It runs as a standalone executable. You don't need Python, a Discord password, a
 
 Auralys is a free music player for Android and Windows. It has shared listening sessions, so friends can play the same music together. Install Auralys separately to use this helper's automatic song sharing on Windows.
 
+Official music app downloads:
+
+- [Auralys website](https://auralys.my.id/): the original Windows and Android download page. This site was unreachable when checked.
+- [Auvalys for Android](https://auvalys.id/#unduh): the developer's current Android app, renamed from Auralys.
+
 ## Downloads
 
 - [Windows x64 ZIP](https://github.com/Mainery-foxxie/auralys-discord-presence/releases/download/v1.0.0/auralys-discord-presence-windows-x64.zip)
