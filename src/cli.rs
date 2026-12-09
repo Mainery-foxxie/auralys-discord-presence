@@ -33,6 +33,8 @@ pub fn activity(input: Value) -> Result<Value, String> {
         None => "",
         Some(value) => value.as_str().ok_or("artist must be a string")?,
     };
+    let title = port::clean(json!(title))?;
+    let artist = port::clean(json!(artist))?;
     let track = json!({"$tuple":[title,artist]});
     let cover = match input.get("cover") {
         None | Some(Value::Null) => Value::Null,
@@ -132,6 +134,17 @@ mod tests {
         assert_eq!(payload["assets"]["small_text"], "Auralys");
         assert_eq!(read_activity(&payload.to_string())?, payload);
         assert_eq!(read_activity("null")?, Value::Null);
+        Ok(())
+    }
+
+    #[test]
+    fn short_titles_and_artists_with_artwork_round_trip() -> Result<(), String> {
+        for (title, artist) in [("7", "Artist"), ("Track", "V"), ("7", "X")] {
+            let payload = activity(
+                json!({"title":title,"artist":artist,"cover":"https://i.ytimg.com/cover.jpg"}),
+            )?;
+            assert_eq!(read_activity(&payload.to_string())?, payload);
+        }
         Ok(())
     }
     #[test]

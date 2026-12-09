@@ -392,6 +392,9 @@ mod worker {
 #[cfg(windows)]
 fn main() {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if !args.is_empty() && args[0] != "--stop" {
+        native::attach_console();
+    }
     if cli::handle(&args) {
         return;
     }

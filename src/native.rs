@@ -27,6 +27,10 @@ use windows_sys::Win32::Networking::WinHttp::{
 use windows_sys::Win32::Storage::FileSystem::{
     CreateFileW, FILE_FLAG_OVERLAPPED, OPEN_EXISTING, ReadFile, WriteFile,
 };
+use windows_sys::Win32::System::Console::{
+    ATTACH_PARENT_PROCESS, AttachConsole, GetStdHandle, STD_ERROR_HANDLE, STD_INPUT_HANDLE,
+    STD_OUTPUT_HANDLE, SetStdHandle,
+};
 use windows_sys::Win32::System::IO::{CancelIoEx, GetOverlappedResult, OVERLAPPED};
 use windows_sys::Win32::System::Pipes::{GetNamedPipeServerProcessId, PeekNamedPipe};
 use windows_sys::Win32::System::Threading::{
@@ -264,6 +268,21 @@ pub fn request_stop() -> Result<(), String> {
         return Err(last_error("SetEvent"));
     }
     Ok(())
+}
+
+pub fn attach_console() {
+    let streams = [STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE];
+    // SAFETY: these are borrowed process handles; restoring inherited pipes preserves redirection.
+    unsafe {
+        let inherited = streams.map(|stream| GetStdHandle(stream));
+        if AttachConsole(ATTACH_PARENT_PROCESS) != 0 {
+            for (stream, handle) in streams.into_iter().zip(inherited) {
+                if !handle.is_null() && handle != INVALID_HANDLE_VALUE {
+                    SetStdHandle(stream, handle);
+                }
+            }
+        }
+    }
 }
 
 fn encode_frame(opcode: u32, payload: &Value) -> Result<Vec<u8>, String> {
