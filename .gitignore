@@ -1,0 +1,7 @@
+/target/
+/dist/
+*.pdb
+*.log
+status.json
+status.tmp
+.DS_Store
