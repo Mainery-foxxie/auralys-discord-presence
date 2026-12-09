@@ -1,28 +1,38 @@
 # Auralys Discord Presence
 
-A small Rust helper that shows your current Auralys song on Discord, with cover artwork and the Auralys logo. The Windows executable works with regular Discord, Discord Canary/PTB, and Discord Phoenix.
+Show the song you're listening to in Auralys on your Discord profile, with the title, artist, cover art and an Auralys logo badge. The helper is written in Rust and works with regular Discord, Discord Canary/PTB, and Discord Phoenix on Windows.
 
-No Python runtime, Discord password, user token, or bot account is needed.
+It runs as a standalone executable. You don't need Python, a Discord password, a user token or a bot account.
+
+## About Auralys
+
+Auralys is a free music player for Android and Windows. It has shared listening sessions, so friends can play the same music together. Install Auralys separately to use this helper's automatic song sharing on Windows.
+
+## Downloads
+
+- [Windows x64 ZIP](https://github.com/Mainery-foxxie/auralys-discord-presence/releases/download/v1.0.0/auralys-discord-presence-windows-x64.zip)
+- [Termux ARM64 archive](https://github.com/Mainery-foxxie/auralys-discord-presence/releases/download/v1.0.0/auralys-discord-presence-termux-arm64.tar.gz)
+- [SHA-256 checksums](https://github.com/Mainery-foxxie/auralys-discord-presence/releases/download/v1.0.0/SHA256SUMS.txt)
 
 ## Windows
 
-Download `auralys-discord-presence-windows-x64.zip` from this repository's **Releases**, extract it, and run `install.ps1` with PowerShell. The installer creates Start, Stop, and Windows startup shortcuts for your Windows account.
+Download `auralys-discord-presence-windows-x64.zip` from the links above or this repository's Releases, extract it, and run `install.ps1` with PowerShell. The installer adds Start, Stop and Windows startup shortcuts for your account.
 
 You can also run `auralys-discord-presence.exe` directly while Auralys and Discord are open. The helper reads the song from Auralys's window title, including when minimized. Keep Auralys's **Hide title** setting off.
 
-- Song changes and pause/exit clearing take up to 15 seconds.
+- Song changes can take up to 15 seconds to appear. Pausing or closing Auralys clears the activity within that interval.
 - The helper reconnects when Discord restarts.
-- Starting it twice keeps only one worker.
+- Opening the helper again keeps the existing worker running without starting another.
 - Run `auralys-discord-presence.exe --stop` or the **Stop Auralys Discord Presence** shortcut to stop sharing.
-- Phoenix should be opened through Sunbird as usual.
+- Open Phoenix through Sunbird as usual.
 
-To uninstall, stop the helper, remove its three shortcuts, then delete `%LOCALAPPDATA%\AuralysDiscordPresence`. Auralys and Discord program files are not changed.
+To uninstall, stop the helper, remove its three shortcuts, then delete `%LOCALAPPDATA%\AuralysDiscordPresence`. The helper leaves Auralys and Discord's program files untouched.
 
 ## Termux
 
-Termux runs the portable CLI that creates the same activity JSON. Android Discord does not provide the desktop RPC connection, so publishing still requires the Windows side. This CLI does not automatically read playback from another Android app.
+The Termux CLI creates activity JSON that the Windows helper can publish. It does not read playback from Android apps or update Android Discord directly; Android Discord does not expose the desktop Rich Presence connection.
 
-For the prebuilt ARM64 CLI, download `auralys-discord-presence-termux-arm64.tar.gz` from **Releases** to Termux's private home directory, then run:
+Download `auralys-discord-presence-termux-arm64.tar.gz` from the links above or Releases to Termux's private home directory, then run:
 
 ```sh
 tar -xzf auralys-discord-presence-termux-arm64.tar.gz
@@ -40,7 +50,7 @@ cargo build --release --locked
 ./target/release/auralys-discord-presence activity 'Song title' 'Artist'
 ```
 
-Add an optional public cover URL as the last argument. The CLI accepts known YouTube/Google image hosts. Without a cover it uses the Auralys logo.
+To include a cover, add its public URL as the last argument. The CLI accepts known YouTube/Google image hosts and uses the Auralys logo when no cover is supplied.
 
 For JSON input:
 
@@ -48,13 +58,15 @@ For JSON input:
 printf '%s\n' '{"title":"Song title","artist":"Artist"}' | ./auralys-discord-presence activity --stdin
 ```
 
-On Windows, `auralys-discord-presence.exe rpc-stdin` accepts those JSON lines through standard input and publishes them. It holds the latest activity until stopped; a `null` line clears it. Stop the automatic Windows helper before starting this mode. If you already use Windows OpenSSH, the Termux output can be piped into the Windows command through SSH. No network server or new firewall rule is installed by this project.
+On Windows, run `auralys-discord-presence.exe rpc-stdin` to accept and publish those JSON lines through standard input. It keeps the latest activity until stopped; a `null` line clears it. Stop the automatic Windows helper before starting this mode.
+
+If you already use Windows OpenSSH, you can pipe the Termux output into the Windows command through SSH. This project does not install a network server or add firewall rules.
 
 ## Images and privacy
 
-Only the current title, artist, and public image URLs are passed to Discord. Auralys's saved metadata is read locally to recover long names and matching artwork. First plays use a public YouTube Music catalog lookup with the current title and artist; a cover is used only when both match. The Auralys logo is taken from its public app listing through an image proxy. Full listening history and account credentials are not uploaded.
+The helper sends Discord the current title, artist and public image URLs. It reads Auralys's saved metadata locally to recover long names and matching artwork. For songs without saved artwork, it searches the public YouTube Music catalog and uses a cover only when the title and artist match. The logo comes from Auralys's public app listing through an image proxy. It does not upload your full listening history or account credentials.
 
-`status.json` stores the latest helper state. `helper.log` stores bounded connection diagnostics. Both stay in the installation folder.
+`status.json` stores the latest helper state, and `helper.log` keeps connection diagnostics with a size limit. Both stay in the installation folder.
 
 ## Build and verification
 
@@ -64,8 +76,10 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo build --release --locked
 ```
 
-Release tags build the Windows x64 executable and Android ARM64 CLI, then attach both archives and SHA-256 checksums to a GitHub Release. Android builds use an Android NDK toolchain; a Linux ARM64 executable is not a Termux binary.
+Release tags trigger GitHub builds for the Windows x64 executable and Android ARM64 CLI. Each release includes both archives and SHA-256 checksums. The Android build uses the Android NDK so it can run in Termux; a regular Linux ARM64 executable uses a different runtime.
 
-The portable behavior was compared with the original Python helper, including Unicode fields, title/artist matching, image restrictions, and update timing. Native tests cover pipe framing and Windows lifecycle operations. The original Python helper can be kept locally for recovery; it is not used by the Rust executable.
+Tests compare the portable logic against the original Python helper, including Unicode fields, title/artist matching, image restrictions and update timing. Windows tests also check pipe framing and worker lifecycle behavior. You can keep the original Python helper locally for recovery; the Rust executable runs independently.
 
-Limitations: Auralys truncates window titles, and an unfamiliar track can be split ambiguously. Matching catalog results may use a different release by the same artists. Images and catalog availability depend on third-party services. Exact playback progress and album-specific identity are not exposed by Auralys. Not affiliated with Discord or Auralys.
+Auralys truncates window titles, so the helper may split an unfamiliar song and artist incorrectly. A matching catalog result may use a different release by the same artists. Images and catalog searches depend on third-party services. Auralys does not expose exact playback progress or album-specific identity to this helper.
+
+The project is not affiliated with Discord or Auralys.
