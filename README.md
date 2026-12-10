@@ -32,6 +32,8 @@ You can also run `auralys-discord-presence.exe` directly while Auralys and Disco
 - Run `auralys-discord-presence.exe --stop` or the **Stop Auralys Discord Presence** shortcut to stop sharing.
 - Open Phoenix through Sunbird as usual.
 
+When the YouTube Music match includes a duration, the activity shows a progress bar that starts when the helper detects the track. Matched video and artist channel IDs add **Watch Video** and **View Channel** buttons. Missing fields are left out individually.
+
 To uninstall, stop the helper, remove its three shortcuts, then delete `%LOCALAPPDATA%\AuralysDiscordPresence`. The helper leaves Auralys and Discord's program files untouched.
 
 ## Termux
@@ -70,7 +72,7 @@ If you already use Windows OpenSSH, you can pipe the Termux output into the Wind
 
 ## Images and privacy
 
-The helper sends Discord the current title, artist and public image URLs. It reads Auralys's saved metadata locally to recover long names and matching artwork. For songs without saved artwork, it searches the public YouTube Music catalog and uses a cover only when the title and artist match. The logo comes from Auralys's public app listing through an image proxy. It does not upload your full listening history or account credentials.
+The helper sends Discord the current title, artist, public image URLs and any matched progress times and YouTube links. It reads Auralys's saved metadata locally to recover long names and artwork. It also sends the current title and artist as a search query to the public YouTube Music catalog for matching artwork, duration and links, even when artwork is already saved. Saved artwork takes priority, and catalog metadata is used only when the title and artist match. The logo comes from Auralys's public app listing through an image proxy. It does not upload your full listening history or account credentials.
 
 `status.json` stores the latest helper state, and `helper.log` keeps connection diagnostics with a size limit. Both stay in the installation folder.
 

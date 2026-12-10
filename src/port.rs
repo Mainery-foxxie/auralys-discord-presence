@@ -293,6 +293,131 @@ fn run_text(column: &Value) -> Option<String> {
         .collect::<Option<String>>()
 }
 
+fn duration_seconds(text: &str) -> Option<u64> {
+    let values = text
+        .split(':')
+        .map(|part| part.parse::<u64>().ok())
+        .collect::<Option<Vec<_>>>()?;
+    match values.as_slice() {
+        [minutes, seconds] if *seconds < 60 => minutes.checked_mul(60)?.checked_add(*seconds),
+        [hours, minutes, seconds] if *minutes < 60 && *seconds < 60 => hours
+            .checked_mul(3600)?
+            .checked_add(minutes.checked_mul(60)?)?
+            .checked_add(*seconds),
+        _ => None,
+    }
+}
+
+fn valid_id(value: Option<&Value>, length: usize) -> Option<&str> {
+    let value = value?.as_str()?;
+    (value.len() == length
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-')))
+    .then_some(value)
+}
+
+fn catalog_metadata_row(track: &Value, row: &serde_json::Map<String, Value>) -> Option<Value> {
+    let columns = row.get("flexColumns")?.as_array()?;
+    let title = run_text(columns.first()?)?;
+    let info = run_text(columns.get(1)?)?;
+    let artist = info.split(" • ").next()?;
+    let items = sequence(track).ok()?;
+    let wanted_title = items.first()?;
+    let wanted_artist = items.get(1)?;
+    if normalized(&json!(title))? != normalized(wanted_title)?
+        || normalized(&json!(artist))? != normalized(wanted_artist)?
+    {
+        return None;
+    }
+
+    let mut metadata = serde_json::Map::new();
+    if let Some(cover) = row
+        .get("thumbnail")
+        .and_then(|value| value.get("musicThumbnailRenderer"))
+        .and_then(|value| value.get("thumbnail"))
+        .and_then(|value| value.get("thumbnails"))
+        .and_then(Value::as_array)
+        .and_then(|thumbnails| {
+            thumbnails
+                .iter()
+                .filter_map(|thumbnail| {
+                    let cover = cover_for(
+                        json!({"$tuple":[wanted_title, wanted_artist]}),
+                        json!([{"title":wanted_title,"artist":wanted_artist,"thumb":thumbnail.get("url")?}]),
+                    )
+                    .ok()
+                    .filter(|cover| !cover.is_null())?;
+                    let width = thumbnail.get("width").and_then(Value::as_u64).unwrap_or(0);
+                    let height = thumbnail.get("height").and_then(Value::as_u64).unwrap_or(0);
+                    Some((width.saturating_mul(height), cover))
+                })
+                .max_by_key(|(area, _)| *area)
+                .map(|(_, cover)| cover)
+        })
+    {
+        metadata.insert("cover".into(), cover);
+    }
+
+    if let Some(video_id) = valid_id(
+        row.get("playlistItemData")
+            .and_then(|value| value.get("videoId")),
+        11,
+    ) {
+        metadata.insert("video_id".into(), json!(video_id));
+    }
+
+    if let Some(channel_id) = valid_id(
+        columns
+            .get(1)
+            .and_then(|column| column.get("musicResponsiveListItemFlexColumnRenderer"))
+            .and_then(|column| column.get("text"))
+            .and_then(|text| text.get("runs"))
+            .and_then(Value::as_array)
+            .and_then(|runs| runs.first())
+            .and_then(|run| run.get("navigationEndpoint"))
+            .and_then(|endpoint| endpoint.get("browseEndpoint"))
+            .and_then(|browse| browse.get("browseId")),
+        24,
+    )
+    .filter(|id| id.starts_with("UC"))
+    {
+        metadata.insert("channel_id".into(), json!(channel_id));
+    }
+
+    if let Some(duration) = info
+        .split(" • ")
+        .last()
+        .and_then(duration_seconds)
+        .filter(|seconds| *seconds > 0)
+    {
+        metadata.insert("duration_seconds".into(), json!(duration));
+    }
+
+    (!metadata.is_empty()).then_some(Value::Object(metadata))
+}
+
+pub fn catalog_metadata(track: Value, data: Value) -> Result<Value, String> {
+    let mut pending = vec![&data];
+    while let Some(node) = pending.pop() {
+        match node {
+            Value::Array(items) => pending.extend(items.iter().rev()),
+            Value::Object(object) => {
+                if let Some(row) = object
+                    .get("musicResponsiveListItemRenderer")
+                    .and_then(Value::as_object)
+                    && let Some(metadata) = catalog_metadata_row(&track, row)
+                {
+                    return Ok(metadata);
+                }
+                pending.extend(object.values().rev());
+            }
+            _ => {}
+        }
+    }
+    Ok(Value::Null)
+}
+
 pub fn catalog_cover(track: Value, data: Value) -> Result<Value, String> {
     let mut pending = vec![&data];
     while let Some(node) = pending.pop() {
