@@ -16,9 +16,9 @@ For Windows music-player releases, check the developer's [INFO DAPZ DEV channel]
 
 ## Downloads
 
-- [Windows x64 ZIP](https://github.com/Mainery-foxxie/auralys-discord-presence/releases/download/v1.0.0/auralys-discord-presence-windows-x64.zip)
-- [Termux ARM64 archive](https://github.com/Mainery-foxxie/auralys-discord-presence/releases/download/v1.0.0/auralys-discord-presence-termux-arm64.tar.gz)
-- [SHA-256 checksums](https://github.com/Mainery-foxxie/auralys-discord-presence/releases/download/v1.0.0/SHA256SUMS.txt)
+- [Windows x64 ZIP](https://github.com/Mainery-foxxie/auralys-discord-presence/releases/download/v1.1.0/auralys-discord-presence-windows-x64.zip)
+- [Termux ARM64 archive](https://github.com/Mainery-foxxie/auralys-discord-presence/releases/download/v1.1.0/auralys-discord-presence-termux-arm64.tar.gz)
+- [SHA-256 checksums](https://github.com/Mainery-foxxie/auralys-discord-presence/releases/download/v1.1.0/SHA256SUMS.txt)
 
 ## Windows
 

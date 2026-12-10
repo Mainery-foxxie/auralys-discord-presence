@@ -1,4 +1,4 @@
-Standalone Rust Auralys Discord Presence for Windows, with a portable Termux ARM64 activity CLI.
+Standalone Rust Auralys Discord Presence 1.1.0 for Windows, with a portable Termux ARM64 activity CLI.
 
 - Windows: song and artist sharing, cover artwork, Auralys logo badge, pause/exit clearing, reconnecting, and Start/Stop/startup shortcuts.
 - Matched YouTube Music metadata adds a progress bar when a duration is available, plus Watch Video and View Channel buttons when their IDs are available. The bar starts when the helper detects the track.
